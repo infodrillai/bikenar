@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+/.impeccable/hook.cache.json
+/backend/test_channel_matrix.xlsx
+/backend/test_operational_audit.xlsx

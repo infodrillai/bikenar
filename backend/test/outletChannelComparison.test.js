@@ -1,0 +1,16 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {outletChannelOptions,buildOutletChannelComparison,generateOutletChannelExcel}=require('../outletChannelComparisonService');
+const options=outletChannelOptions({date:'2026-10-23'});const records=[{date:'2026-10-23',locationId:17,channel:'shop',sales:201740.82,bills:284},{date:'2025-10-23',locationId:17,channel:'shop',sales:254488.89,bills:471},{date:'2026-10-23',locationId:17,channel:'resto',sales:70676.69,bills:138},{date:'2026-10-23',locationId:19,channel:'shop',sales:999999,bills:99},{date:'2026-10-23',locationId:19,channel:'swiggy',sales:7536.54,bills:10}];
+test('matches reference percentage denominator and APC totals, excludes factory offline',()=>{const r=buildOutletChannelComparison(records,options);const a=r.rows[0];assert.ok(Math.abs(a.change.sales.shop-(-26.146455023591))<0.001);assert.equal(a.current.sales.offline,272417.51);assert.equal(a.current.bills.offline,422);assert.equal(a.current.apc.offline,272417.51/422);assert.equal(r.total.current.sales.total,279954.05);assert.equal(r.total.current.apc.total,279954.05/432);assert.equal(r.rows[7].current.sales.shop,0);assert.equal(r.rows[7].change.sales.shop,null);assert.equal(r.rows[4].current.apc.total,null);});
+test('one-day and month-to-date compare matching dates and clamp leap year',()=>{assert.equal(options.currentStart,'2026-10-23');assert.equal(options.previousStart,'2025-10-23');const m=outletChannelOptions({date:'2026-10-23',mode:'asOf'});assert.equal(m.currentStart,'2026-10-01');assert.equal(m.previousStart,'2025-10-01');assert.equal(outletChannelOptions({date:'2024-02-29'}).previousEnd,'2023-02-28');assert.throws(()=>outletChannelOptions({date:'bad'}));assert.throws(()=>outletChannelOptions({date:'2026-10-23',mode:'bad'}));});
+test('Excel retains all three blocks, 22 columns and recorded values',async()=>{const r=buildOutletChannelComparison(records,options);const wb=await generateOutletChannelExcel(r);const ws=wb.worksheets[0];assert.equal(ws.columnCount,22);assert.equal(ws.getCell('B1').fill.fgColor.argb,'FFBF9000');assert.equal(ws.getCell('D5').fill.fgColor.argb,'FFC6E0B4');assert.equal(ws.getCell('H5').fill.fgColor.argb,'FFFFF2CC');assert.equal(ws.getCell('P5').fill.fgColor.argb,'FFFFC7CE');assert.equal(ws.getCell('A4').value,'Location');assert.equal(ws.getCell('B5').value,201740.82);assert.equal(ws.getCell('I5').value,254488.89);assert.equal(ws.getCell('P5').value,r.rows[0].change.sales.shop);assert.equal(ws.getCell('A16').value,'Location');assert.equal(ws.getCell('B17').value,284);assert.equal(ws.getCell('A28').value,'Location');assert.equal(ws.getCell('B29').value,201740.82/284);});
+
+test('restricted channel totals and data coverage ignore other outlets', () => {
+  const records = [
+    { date: '2026-10-17', locationId: 15, channel: 'shop', sales: 25, bills: 1 },
+    { date: '2026-10-18', locationId: 17, channel: 'shop', sales: 900, bills: 5 },
+  ];
+  const report = buildOutletChannelComparison(records, outletChannelOptions({ date: '2026-10-19', mode: 'asOf' }), [15]);
+  assert.deepEqual(report.rows.map(row => row.id), [15]);
+  assert.equal(report.currentDataThrough, '2026-10-17');
+  assert.equal(report.total.current.sales.total, 25);
+});

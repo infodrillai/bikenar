@@ -1,0 +1,36 @@
+.auth-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.auth-panel {
+  width: min(100%, 26rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+}
+.auth-logo { width: 5rem; height: 3rem; object-fit: contain; object-position: left; display: block; }
+.auth-panel h1, .auth-admin h1 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -.025em; }
+.auth-panel h1 { margin: 1rem 0 1.25rem; }
+.auth-panel p { color: var(--text-secondary); margin: -.5rem 0 1rem; }
+.auth-admin { width: min(100%, 68rem); margin-inline: auto; padding: 1.25rem; }
+.auth-admin-heading { margin: 1.25rem 0 .75rem; }
+.auth-user-list { margin: 1rem 0; padding: 0; list-style: none; border-top: 1px solid var(--border-subtle); }
+.auth-user-list li {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border-subtle);
+}
+.auth-user-meta { color: var(--text-secondary); font-size: .8125rem; }
+.auth-grants { max-height: min(45dvh, 23rem); overflow-y: auto; padding: .25rem; }
+.auth-header-button { white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .app-container .app-header { flex-wrap: wrap; gap: .5rem; padding-inline: .75rem; }
+  .app-header .overview-navigation { margin-left: auto; }
+  .app-header .header-actions { flex-wrap: wrap; margin-left: auto; }
+}
+.minimal-overview .minimal-overview-empty { color: var(--text-secondary); }

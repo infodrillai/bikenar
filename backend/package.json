@@ -1,0 +1,31 @@
+{
+  "name": "bikenar-backend",
+  "version": "1.0.0",
+  "description": "Bikaner Elite Dashboard Backend API for RanceLab FR8HODB",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^18.0.8",
+    "exceljs": "^4.4.0",
+    "express": "^4.19.2",
+    "mssql": "^11.0.1",
+    "openai": "^7.39.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "nodemonConfig": {
+    "watch": [
+      "."
+    ],
+    "ext": "js,json,tsv",
+    "ignore": [
+      "node_modules/**"
+    ],
+    "delay": "300"
+  }
+}

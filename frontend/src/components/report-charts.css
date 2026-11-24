@@ -1,0 +1,113 @@
+.report-chart {
+  --chart-negative: #b64944;
+  --chart-current: #19786b;
+  --chart-previous: #8a638d;
+  min-width: 0;
+  color: var(--text-primary);
+}
+[data-theme="dark"] .report-chart {
+  --chart-negative: #ef9384;
+  --chart-current: #55c7b5;
+  --chart-previous: #c69bcc;
+}
+.report-chart header { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.report-chart h3 { font-size: .95rem; margin: 0 0 .65rem; }
+.report-chart header span, .report-chart-empty { font-size: .8rem; color: var(--text-secondary); }
+.report-chart-legend { display: flex; gap: .35rem 1rem; flex-wrap: wrap; margin-bottom: .65rem; font-size: .8rem; }
+.report-chart-legend span { display: inline-flex; gap: .35rem; align-items: center; }
+.report-chart-legend i { width: .65rem; height: .65rem; border-radius: 2px; }
+.report-chart-total { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.report-chart-data { width: 100%; overflow: auto; font-size: .8rem; margin-top: .75rem; }
+.report-chart-data summary { cursor: pointer; }
+.report-chart-data table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+.report-chart-data caption { text-align: start; margin-bottom: .35rem; }
+.report-chart-data th, .report-chart-data td { border-bottom: 1px solid var(--border-subtle); padding: .3rem .5rem; text-align: start; }
+.report-chart-data td { font-variant-numeric: tabular-nums; }
+.operations-overview { margin-bottom: 2rem; }
+.operations-overview h1 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.65rem); }
+.operations-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.operations-section { display: flex; flex-direction: column; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-secondary); }
+.operations-section h2 { font-size: 1rem; margin: 0; }
+.operations-totals { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 0; }
+.operations-totals dt { font-size: .75rem; color: var(--text-secondary); }
+.operations-totals dd { font-size: 1.15rem; font-weight: 650; margin: 0; font-variant-numeric: tabular-nums; }
+.report-chart-placeholder { min-height: 10rem; color: var(--text-secondary); }
+
+.report-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(28rem, (100% - 1rem) / 2)), 1fr));
+  gap: 1rem;
+}
+.report-chart-panel-wide { grid-column: 1 / -1; }
+.report-chart-panel {
+  min-width: 0;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+.report-chart-period {
+  display: block;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.report-growth-scroll { overflow: auto; }
+.report-growth-scroll:focus-visible {
+  outline: 2px solid var(--chart-current);
+  outline-offset: -2px;
+}
+.report-growth-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+.report-growth-table th, .report-growth-table td { padding: .45rem .5rem; }
+.report-growth-table th {
+  text-align: start;
+  min-width: 5.5rem;
+  overflow-wrap: anywhere;
+}
+.report-growth-table thead th {
+  color: var(--text-secondary);
+  vertical-align: bottom;
+}
+.report-growth-table td { text-align: end; white-space: nowrap; }
+.report-growth-table tr > :first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--bg-secondary);
+}
+.report-growth-subtotal > * {
+  border-top: 1px solid var(--border-subtle);
+  font-weight: 650;
+}
+
+.report-quantity-summary {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: .9rem 1rem;
+}
+.report-quantity-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .9rem 1.5rem;
+  margin: 0;
+}
+.report-quantity-summary dt,
+.report-quantity-summary p,
+.report-quantity-summary .report-quantity-context {
+  color: var(--text-secondary);
+  font-size: .8rem;
+  font-weight: 400;
+}
+.report-quantity-summary dd {
+  margin: .15rem 0 0;
+  color: var(--text-primary);
+  font-size: 1.2rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.report-quantity-summary p { margin: .8rem 0 0; }
