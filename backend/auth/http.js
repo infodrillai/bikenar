@@ -22,11 +22,36 @@ function originAllowed(origin) {
   if (!origin) return false;
   const configured = process.env.APP_ORIGIN;
   if (configured && origin === configured) return true;
+
+  // Allow standard development / local ports
   const port = process.env.PORT || '3001';
-  return ['http://localhost:5174', 'http://127.0.0.1:5174',
+  if ([
+    'http://localhost:5174', 'http://127.0.0.1:5174',
     'http://localhost:5175', 'http://127.0.0.1:5175',
     'http://localhost:5014', 'http://127.0.0.1:5014',
-    `http://localhost:${port}`, `http://127.0.0.1:${port}`].includes(origin);
+    `http://localhost:${port}`, `http://127.0.0.1:${port}`,
+  ].includes(origin)) {
+    return true;
+  }
+
+  // Allow LAN / Private network IP origins with allowed ports (e.g., http://192.168.x.x:5014)
+  try {
+    const url = new URL(origin);
+    const host = url.hostname;
+    const isPrivateIP = (
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      host === 'localhost' ||
+      host === '127.0.0.1'
+    );
+    const allowedPorts = new Set(['5174', '5175', '5014', String(port), '80', '443', '']);
+    if (isPrivateIP && allowedPorts.has(url.port)) {
+      return true;
+    }
+  } catch {}
+
+  return false;
 }
 
 function publicSession(session) {
