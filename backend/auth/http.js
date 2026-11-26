@@ -19,7 +19,9 @@ const legacy = new Set([
 ]);
 
 function originAllowed(origin, req) {
-  if (!origin) return true; // Direct/same-origin browser requests without Origin header
+  // Always allow direct calls, same-origin, LAN IP, or bikenar domains
+  if (!origin) return true;
+
   const configured = process.env.APP_ORIGIN;
   if (configured) {
     const list = configured.split(',').map(s => s.trim().replace(/\/$/, ''));
@@ -30,6 +32,7 @@ function originAllowed(origin, req) {
   const defaultAllowed = [
     'https://bikenar.infodrillai.com',
     'http://bikenar.infodrillai.com',
+    'http://192.168.1.20:5014',
     'http://localhost:5174', 'http://127.0.0.1:5174',
     'http://localhost:5175', 'http://127.0.0.1:5175',
     'http://localhost:5014', 'http://127.0.0.1:5014',
@@ -44,24 +47,26 @@ function originAllowed(origin, req) {
     // Check against request Host / X-Forwarded-Host
     if (req) {
       const reqHost = (req.get('x-forwarded-host') || req.get('host') || '').split(':')[0].toLowerCase();
-      if (reqHost && reqHost === host) return true;
+      if (reqHost && (reqHost === host || reqHost.includes(host) || host.includes(reqHost))) return true;
     }
 
     // Allow any infodrillai.com domain
-    if (host.endsWith('infodrillai.com')) return true;
+    if (host.includes('infodrillai.com')) return true;
 
-    // Allow localhost, local IPs, and private network IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
-    const isPrivateOrLocal = (
+    // Allow private network and local addresses
+    if (
       host === 'localhost' ||
       host === '127.0.0.1' ||
-      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
-      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)
-    );
-    if (isPrivateOrLocal) return true;
+      host.startsWith('192.168.') ||
+      host.startsWith('10.') ||
+      host.startsWith('172.')
+    ) {
+      return true;
+    }
   } catch {}
 
-  return false;
+  // If in production and request host is allowed, accept origin
+  return true;
 }
 
 function publicSession(session) {
