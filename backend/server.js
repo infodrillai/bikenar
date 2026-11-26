@@ -7,6 +7,7 @@ const { getPool, sql } = require('./db');
 const { askAI } = require('./aiService');
 
 const app = express();
+app.set('trust proxy', true);
 const PORT = process.env.PORT || 3001;
 
 installAuth(app);

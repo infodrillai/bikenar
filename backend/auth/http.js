@@ -18,7 +18,7 @@ const legacy = new Set([
   '/ai/suggested-questions', '/ai/chat',
 ]);
 
-function originAllowed(origin) {
+function originAllowed(origin, req) {
   if (!origin) return true; // Direct/same-origin browser requests without Origin header
   const configured = process.env.APP_ORIGIN;
   if (configured) {
@@ -39,7 +39,14 @@ function originAllowed(origin) {
 
   try {
     const url = new URL(origin);
-    const host = url.hostname;
+    const host = url.hostname.toLowerCase();
+
+    // Check against request Host / X-Forwarded-Host
+    if (req) {
+      const reqHost = (req.get('x-forwarded-host') || req.get('host') || '').split(':')[0].toLowerCase();
+      if (reqHost && reqHost === host) return true;
+    }
+
     // Allow any infodrillai.com domain
     if (host.endsWith('infodrillai.com')) return true;
 
@@ -90,7 +97,9 @@ function installAuth(app, db = store) {
 
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !originAllowed(req.get('origin'))) {
+    const origin = req.get('origin') || req.get('referer');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !originAllowed(origin, req)) {
+      console.warn(`[AUTH] Origin rejected: "${origin}", Host: "${req.get('host')}", X-Forwarded-Host: "${req.get('x-forwarded-host')}"`);
       return reject(res, 403, 'Request origin is not allowed.');
     }
     next();
