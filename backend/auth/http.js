@@ -19,36 +19,39 @@ const legacy = new Set([
 ]);
 
 function originAllowed(origin) {
-  if (!origin) return false;
+  if (!origin) return true; // Direct/same-origin browser requests without Origin header
   const configured = process.env.APP_ORIGIN;
-  if (configured && origin === configured) return true;
+  if (configured) {
+    const list = configured.split(',').map(s => s.trim().replace(/\/$/, ''));
+    if (list.includes(origin)) return true;
+  }
 
-  // Allow standard development / local ports
-  const port = process.env.PORT || '3001';
-  if ([
+  // Pre-configured domains and hostnames
+  const defaultAllowed = [
+    'https://bikenar.infodrillai.com',
+    'http://bikenar.infodrillai.com',
     'http://localhost:5174', 'http://127.0.0.1:5174',
     'http://localhost:5175', 'http://127.0.0.1:5175',
     'http://localhost:5014', 'http://127.0.0.1:5014',
-    `http://localhost:${port}`, `http://127.0.0.1:${port}`,
-  ].includes(origin)) {
-    return true;
-  }
+    'http://localhost:3001', 'http://127.0.0.1:3001',
+  ];
+  if (defaultAllowed.includes(origin)) return true;
 
-  // Allow LAN / Private network IP origins with allowed ports (e.g., http://192.168.x.x:5014)
   try {
     const url = new URL(origin);
     const host = url.hostname;
-    const isPrivateIP = (
+    // Allow any infodrillai.com domain
+    if (host.endsWith('infodrillai.com')) return true;
+
+    // Allow localhost, local IPs, and private network IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+    const isPrivateOrLocal = (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
       /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
       /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host) ||
-      host === 'localhost' ||
-      host === '127.0.0.1'
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)
     );
-    const allowedPorts = new Set(['5174', '5175', '5014', String(port), '80', '443', '']);
-    if (isPrivateIP && allowedPorts.has(url.port)) {
-      return true;
-    }
+    if (isPrivateOrLocal) return true;
   } catch {}
 
   return false;
