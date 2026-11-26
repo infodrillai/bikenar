@@ -1368,16 +1368,23 @@ app.get('/api/reports/sales-summary-yoy/export',(req,res)=>salesSummaryRoute(req
 
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
-if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, '../frontend/dist')));
-}
+
+const frontendDist = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendDist));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api')) return next();
+  res.sendFile(path.join(frontendDist, 'index.html'), err => {
+    if (err) next();
+  });
+});
 
 if (require.main === module) {
   if (process.env.NODE_ENV === 'production' &&
-      !/^https:\/\/[^/]+$/.test(process.env.APP_ORIGIN || '')) {
-    throw new Error('Set APP_ORIGIN to the public HTTPS origin.');
+      !/^https?:\/\/[^/]+$/.test(process.env.APP_ORIGIN || '')) {
+    throw new Error('Set APP_ORIGIN to the public origin.');
   }
-  app.listen(PORT, () => console.log(`Bikaner Elite Dashboard API listening on port ${PORT}`));
+  const HOST = process.env.HOST || '0.0.0.0';
+  app.listen(PORT, HOST, () => console.log(`Bikaner Elite Dashboard API listening on ${HOST}:${PORT}`));
 }
 
 module.exports = app;

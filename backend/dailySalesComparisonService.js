@@ -66,7 +66,7 @@ async function getDailySalesComparison(pool, locationId, date, previousYear, mod
   const request = pool.request().input('currentStart', sql.Date, options.currentStart).input('currentEnd', sql.Date, nextDay(options.currentEnd))
     .input('previousStart', sql.Date, options.previousStart).input('previousEnd', sql.Date, nextDay(options.previousEnd));
   if (!allLocations) bindOutlets(request, 'locationId', id);
-  const channelCase = `CASE WHEN LOWER(h.TPChannel) LIKE '%swiggy%' THEN 'swiggy' WHEN LOWER(h.TPChannel) LIKE '%zomato%' THEN 'zomato' WHEN LOWER(h.VchIDPrefix) LIKE '%r' THEN 'resto' ELSE 'shop' END`;
+  const channelCase = `CASE WHEN LOWER(h.TPChannel) LIKE '%swiggy%' THEN 'swiggy' WHEN LOWER(h.TPChannel) LIKE '%zomato%' THEN 'zomato' WHEN LOWER(h.VchIDPrefix) LIKE '%r' THEN 'resto' WHEN LOWER(h.VchIDPrefix) LIKE '%on' THEN 'online_other' ELSE 'shop' END`;
   const result = await request.query(`SELECT CONVERT(char(10), h.VoucherDate, 23) AS [date], ${channelCase} AS channel,
     SUM(d.FinalSaleAmount) AS sales, COUNT(DISTINCT h.SerialNumber) AS bills
     FROM SaleHeader h JOIN SaleDetail d ON h.SerialNumber = d.SerialNumber

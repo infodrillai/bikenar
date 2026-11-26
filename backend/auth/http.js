@@ -21,10 +21,13 @@ const legacy = new Set([
 function originAllowed(origin) {
   if (!origin) return false;
   const configured = process.env.APP_ORIGIN;
-  if (configured) return origin === configured;
-  return process.env.NODE_ENV !== 'production' &&
-    ['http://localhost:5174', 'http://127.0.0.1:5174',
-      'http://localhost:5175', 'http://127.0.0.1:5175'].includes(origin);
+  if (configured) {
+    if (origin === configured) return true;
+  }
+  const port = process.env.PORT || '3001';
+  return ['http://localhost:5174', 'http://127.0.0.1:5174',
+    'http://localhost:5175', 'http://127.0.0.1:5175',
+    `http://localhost:${port}`, `http://127.0.0.1:${port}`].includes(origin);
 }
 
 function publicSession(session) {
