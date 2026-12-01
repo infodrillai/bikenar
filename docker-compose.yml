@@ -1,11 +1,14 @@
 services:
   bikenar:
+    image: bikenar:local
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: bikenar-app
     restart: unless-stopped
     ports:
       - "${HOST_PORT:-5014}:3001"
     env_file:
       - ./backend/.env
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3001"

@@ -18,55 +18,31 @@ const legacy = new Set([
   '/ai/suggested-questions', '/ai/chat',
 ]);
 
-function originAllowed(origin, req) {
-  // Always allow direct calls, same-origin, LAN IP, or bikenar domains
-  if (!origin) return true;
+function parseOrigin(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
 
-  const configured = process.env.APP_ORIGIN;
-  if (configured) {
-    const list = configured.split(',').map(s => s.trim().replace(/\/$/, ''));
-    if (list.includes(origin)) return true;
+function allowedOrigins() {
+  const configured = process.env.APP_ORIGIN?.trim();
+  if (!configured && process.env.NODE_ENV !== 'production') {
+    const ports = [process.env.PORT || '3001', '5014', '5174', '5175'];
+    return new Set(ports.flatMap(port => [
+      'http://localhost:' + port, 'http://127.0.0.1:' + port,
+    ]));
   }
 
-  // Pre-configured domains and hostnames
-  const defaultAllowed = [
-    'https://bikenar.infodrillai.com',
-    'http://bikenar.infodrillai.com',
-    'http://192.168.1.20:5014',
-    'http://localhost:5174', 'http://127.0.0.1:5174',
-    'http://localhost:5175', 'http://127.0.0.1:5175',
-    'http://localhost:5014', 'http://127.0.0.1:5014',
-    'http://localhost:3001', 'http://127.0.0.1:3001',
-  ];
-  if (defaultAllowed.includes(origin)) return true;
-
-  try {
-    const url = new URL(origin);
-    const host = url.hostname.toLowerCase();
-
-    // Check against request Host / X-Forwarded-Host
-    if (req) {
-      const reqHost = (req.get('x-forwarded-host') || req.get('host') || '').split(':')[0].toLowerCase();
-      if (reqHost && (reqHost === host || reqHost.includes(host) || host.includes(reqHost))) return true;
-    }
-
-    // Allow any infodrillai.com domain
-    if (host.includes('infodrillai.com')) return true;
-
-    // Allow private network and local addresses
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host.startsWith('192.168.') ||
-      host.startsWith('10.') ||
-      host.startsWith('172.')
-    ) {
-      return true;
-    }
-  } catch {}
-
-  // If in production and request host is allowed, accept origin
-  return true;
+  const entries = configured?.split(',').map(entry => entry.trim()) || [];
+  const origins = entries.map(entry =>
+    /^https?:\/\/[^/?#@\\\s]+\/?$/.test(entry) ? parseOrigin(entry) : null);
+  if (origins.length === 0 || origins.includes(null)) {
+    throw new Error('Set APP_ORIGIN to a comma-separated list of HTTP(S) origins.');
+  }
+  return new Set(origins);
 }
 
 function publicSession(session) {
@@ -80,6 +56,7 @@ function publicSession(session) {
 
 function installAuth(app, db = store) {
   const api = express.Router();
+  const origins = allowedOrigins();
   const attempts = new Map();
   let attemptWindow = 0;
   const setSession = (res, secret, { ExpiresAt }) =>
@@ -102,10 +79,9 @@ function installAuth(app, db = store) {
 
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    const origin = req.get('origin') || req.get('referer');
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !originAllowed(origin, req)) {
-      console.warn(`[AUTH] Origin rejected: "${origin}", Host: "${req.get('host')}", X-Forwarded-Host: "${req.get('x-forwarded-host')}"`);
-      return reject(res, 403, 'Request origin is not allowed.');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      const origin = req.get('origin') ?? parseOrigin(req.get('referer'));
+      if (!origins.has(origin)) return reject(res, 403, 'Request origin is not allowed.');
     }
     next();
   });

@@ -1,6 +1,4 @@
-# Multi-stage Dockerfile to build frontend and serve everything through backend
-# Stage 1: Build Frontend
-FROM node:20-alpine AS frontend-builder
+FROM node:24-alpine AS frontend-builder
 WORKDIR /app/frontend
 
 COPY frontend/package*.json ./
@@ -9,22 +7,15 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Runtime Backend
-FROM node:20-alpine AS runner
-WORKDIR /app
-
-# Install backend production dependencies
-COPY backend/package*.json ./backend/
-RUN cd backend && npm ci --omit=dev
-
-# Copy backend source code
-COPY backend/ ./backend/
-
-# Copy built frontend assets to where backend expects them (../frontend/dist relative to backend)
-COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
-
+FROM node:24-alpine
+ENV NODE_ENV=production
 WORKDIR /app/backend
+COPY backend/package*.json ./
+RUN npm ci --omit=dev
+
+COPY backend/ ./
+COPY --from=frontend-builder /app/frontend/dist /app/frontend/dist
 
 EXPOSE 3001
-
+USER node
 CMD ["node", "server.js"]

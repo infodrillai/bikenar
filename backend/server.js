@@ -1380,10 +1380,6 @@ app.get('*', (req, res, next) => {
 });
 
 if (require.main === module) {
-  if (process.env.NODE_ENV === 'production' &&
-      !/^https?:\/\/[^/]+$/.test(process.env.APP_ORIGIN || '')) {
-    throw new Error('Set APP_ORIGIN to the public origin.');
-  }
   const HOST = process.env.HOST || '0.0.0.0';
   app.listen(PORT, HOST, () => console.log(`Bikaner Elite Dashboard API listening on ${HOST}:${PORT}`));
 }

@@ -17,6 +17,41 @@ test('all registered report endpoints have a grant or an explicit legacy policy'
   for (const path of routes.keys()) assert.ok(registered.has('/api' + path), path);
 });
 
+test('production accepts configured origins and checks the Referer fallback', async t => {
+  const publicOrigin = 'https://bikenar.infodrillai.com';
+  const lanOrigin = 'http://192.168.1.20:5014';
+  const app = express();
+  const originalOrigin = process.env.APP_ORIGIN;
+  const originalNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.APP_ORIGIN = 'https://bikenar.infodrillai.com/login';
+    assert.throws(() => installAuth(express(), {}), /APP_ORIGIN/);
+    process.env.APP_ORIGIN = publicOrigin + ', ' + lanOrigin + '/';
+    installAuth(app, {});
+  } finally {
+    if (originalOrigin === undefined) delete process.env.APP_ORIGIN;
+    else process.env.APP_ORIGIN = originalOrigin;
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalNodeEnv;
+  }
+
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const post = headers => fetch('http://127.0.0.1:' + server.address().port + '/api/auth/logout', {
+    method: 'POST', headers,
+  });
+
+  assert.equal((await post({ Origin: publicOrigin })).status, 204);
+  assert.equal((await post({ Origin: lanOrigin })).status, 204);
+  assert.equal((await post({ Referer: publicOrigin + '/dashboard?tab=reports' })).status, 204);
+  assert.equal((await post({})).status, 403);
+  assert.equal((await post({
+    Origin: 'https://unlisted.example', Referer: publicOrigin, 'X-Forwarded-Host': 'unlisted.example',
+  })).status, 403);
+});
+
 test('session lifecycle and report permissions over HTTP', async t => {
   const initial = 'temporary-password';
   const users = new Map([['admin', { Id: 1, Username: 'admin', PasswordHash: await hashPassword(initial),
@@ -75,7 +110,7 @@ test('session lifecycle and report permissions over HTTP', async t => {
   const server = app.listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
-  const origin = process.env.APP_ORIGIN || 'http://localhost:5174';
+  const origin = process.env.APP_ORIGIN?.split(',')[0].trim().replace(/\/$/, '') || 'http://localhost:5174';
   const client = () => {
     let cookie = '';
     return async (path, { method = 'GET', body, status = 200, from = origin } = {}) => {

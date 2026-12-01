@@ -189,6 +189,24 @@ GRANT SELECT, INSERT, DELETE ON dbo.AuthGrants TO [bikenar_auth_app];
 GRANT SELECT, INSERT, DELETE ON dbo.AuthSessions TO [bikenar_auth_app];
 ```
 
-In development, open the Vite URL that matches `APP_ORIGIN`. For production, run `npm run build` in `frontend`, then run the backend with `NODE_ENV=production` and `APP_ORIGIN` set to the exact public HTTPS origin, without a trailing slash. Terminate TLS at the reverse proxy and forward the app and `/api` on that origin. Express serves the built frontend. Configure the auth database and bootstrap the super admin before directing users to the release.
+In development, open the Vite URL that matches `APP_ORIGIN`. Production requires `APP_ORIGIN` to contain the exact browser origins allowed to make writes, separated by commas. Configure the auth database and bootstrap the super admin before directing users to the release.
+
+### Docker deployment on 192.168.1.20
+
+Keep the database settings in `backend/.env` and set the allowed origins in the same file.
+
+```dotenv
+APP_ORIGIN=https://bikenar.infodrillai.com,http://bikenar.infodrillai.com,http://192.168.1.20:5014,http://localhost:5014,http://localhost:5174
+```
+
+From the repository root on the Docker VM, build the image and start the app.
+
+```sh
+docker compose up -d --build
+docker compose ps
+curl -fsS http://192.168.1.20:5014/ -o /dev/null
+```
+
+Compose publishes VM port 5014 to the container's port 3001. Express serves both the built frontend and `/api`. On the separate Nginx VM, the HTTPS virtual host for `bikenar.infodrillai.com` should forward both to `http://192.168.1.20:5014`. Use the public HTTPS URL to sign in because production session cookies require HTTPS.
 
 After signing in as the super admin, open **Manage users**. Create a user, select their reports and allowed outlets, and share the one-time-displayed temporary password directly. The user chooses a new password at first sign-in. Use **Edit access** to change a user's reports or outlets. The same outlet list applies across that user's reports and exports. Choosing no outlets blocks report access. **Allow all outlets** grants access across current and future outlets for the assigned reports. For a restricted user, outlet filters accept one or more allowed outlets, and summary totals include only the selected outlets. Factory Daily & Monthly Summary requires both factory locations (19 and 23). Factory Recycle & Wastage requires factory location 19. Transfer reports include the counterparties of transactions recorded against the selected outlet. Deactivating a user or resetting their password ends their existing sessions.
