@@ -1,0 +1,219 @@
+.report-methodology-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.4rem;
+}
+
+.report-methodology-trigger {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.report-methodology-title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.report-methodology {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.report-methodology h2 {
+  margin: 0 0 0.55rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.report-methodology section > p {
+  margin: 0.65rem 0 0;
+}
+
+.report-methodology-table-wrap {
+  margin-top: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+}
+
+.report-methodology-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.report-methodology-table caption {
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  font-weight: 650;
+}
+
+.report-methodology-table thead {
+  background: var(--bg-card);
+}
+
+.report-methodology-table th,
+.report-methodology-table td {
+  padding: 0.45rem 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.report-methodology-table tbody th {
+  font-weight: 600;
+}
+
+.report-methodology-query {
+  margin-top: 0.75rem;
+}
+
+.report-methodology-query summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.report-methodology-query p {
+  margin: 0.5rem 0;
+}
+
+.report-methodology-query pre {
+  margin: 0;
+  max-width: 100%;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: var(--bg-card);
+}
+
+.report-methodology-flow {
+  display: grid;
+  grid-template-columns: 0.8fr 1.35fr 1.65fr 0.85fr;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-methodology-flow li {
+  position: relative;
+  min-width: 0;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-top: 2px solid var(--mantine-primary-color-filled);
+  border-radius: 0.5rem;
+  background: var(--bg-card);
+}
+
+.report-methodology-flow li + li::before {
+  content: '→' / '';
+  position: absolute;
+  top: 0.65rem;
+  right: calc(100% + 0.2rem);
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.report-methodology-flow h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.report-methodology-flow p,
+.report-methodology-api {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.report-methodology-flow p {
+  font-size: 0.8125rem;
+}
+
+.report-methodology-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-methodology-sources li {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.25rem;
+  background: var(--bg-card);
+  overflow-wrap: anywhere;
+}
+
+.report-methodology code {
+  font-size: 0.8125rem;
+}
+
+.report-methodology-api {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.report-methodology-calculations {
+  margin: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.report-methodology-calculations > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr);
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.report-methodology-calculations dt {
+  font-weight: 650;
+}
+
+.report-methodology-calculations dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.report-methodology-notes {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  color: var(--text-secondary);
+}
+
+.report-methodology-notes li + li {
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 680px) {
+  .report-methodology-flow {
+    grid-template-columns: 1fr;
+  }
+
+  .report-methodology-flow li + li::before {
+    content: '↓' / '';
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 0.05rem);
+    left: 0.9rem;
+  }
+
+  .report-methodology-calculations > div {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}
+
+@media print {
+  .report-methodology-toolbar {
+    display: none;
+  }
+}

@@ -38,6 +38,7 @@ import PurchaseReturnDetailReport from './components/PurchaseReturnDetailReport'
 import TransferOutDetailReport from './components/TransferOutDetailReport';
 import SalesDetailReport from './components/SalesDetailReport';
 import ConsumptionDetailReport from './components/ConsumptionDetailReport';
+import ReportMethodology from './report-methodology/ReportMethodology';
 
 
 export default function App({ session, onLogout, onDirectory, onAdmin }) {
@@ -55,7 +56,8 @@ export default function App({ session, onLogout, onDirectory, onAdmin }) {
 
   // Active Tab: 'overview' | 'matrix' | 'audit' | 'complaints' | 'variance' | 'ai'
   const [selectedTab, setActiveTab] = useState('overview');
-  const activeTab = reportDirectory.some(report => report.id === selectedTab) ? selectedTab : 'overview';
+  const activeReport = reportDirectory.find(report => report.id === selectedTab);
+  const activeTab = activeReport?.id ?? 'overview';
   const [exportError, setExportError] = useState('');
   useEffect(() => {
     if (selectedTab !== activeTab) setActiveTab(activeTab);
@@ -223,6 +225,9 @@ export default function App({ session, onLogout, onDirectory, onAdmin }) {
       {/* 3. Main Body */}
       <main className="main-content">
         {exportError && <p role="alert">{exportError}</p>}
+        {activeReport && <div className="report-methodology-toolbar">
+          <ReportMethodology key={activeReport.id} report={activeReport} />
+        </div>}
         {activeTab === 'overview' && <section className="minimal-overview">
           <div className="minimal-overview-heading"><div><h1>Reports</h1><p>Sales, inventory and outlet operations</p></div>{reportDirectory.length > 0 && <TextInput size="sm" aria-label="Find a report" placeholder="Find a report…" value={reportSearch} onChange={e=>setReportSearch(e.currentTarget.value)}/>}</div>
           <div className="minimal-report-list">{reportDirectory.filter(r=>r.title.toLowerCase().includes(reportSearch.trim().toLowerCase())).map(r=><button key={r.id} className="minimal-report-link" onClick={()=>setActiveTab(r.id)}><span>{r.title}</span><ChevronRight size={15}/></button>)}</div>
