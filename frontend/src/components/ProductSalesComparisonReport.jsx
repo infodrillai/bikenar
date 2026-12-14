@@ -6,7 +6,7 @@ import { reportFetch, downloadReport } from '../auth/api';
 import React, { useEffect, useState } from 'react';
 import { ActionIcon, Alert, Group, Modal, Pagination, SegmentedControl, Select, TextInput, Tooltip } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { Calendar, Download, Maximize2, Minimize2, Printer, RefreshCw, Search, Store } from 'lucide-react';
+import { Calendar, Download, Maximize2, Minimize2, Printer, RefreshCw, RotateCcw, Search, Store } from 'lucide-react';
 const metricNames = ['Total', 'Ala Carte Sale', 'Swiggy Sale', 'Zomato Sale'];
 const fmt = value => Math.abs(value || 0) < 0.000001 ? '—' : value < 0 ? `(${Math.abs(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})` : value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const letter = index => { let name = ''; for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + (n - 1) % 26) + name; return name; };
@@ -23,8 +23,11 @@ export default function ProductSalesComparisonReport({ locations = [] }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [refresh, setRefresh] = useState(0);
-  const [reportView, setReportView] = useState('table');
+  const [reportView, setReportView] = useState('charts');
   const [chartUnit, setChartUnit] = useState(null);
+  const [chartPeriod, setChartPeriod] = useState('current');
+  const [topProducts, setTopProducts] = useState('top10');
+  const [channel, setChannel] = useState('Ala Carte');
   const [fullView, setFullView] = useState(false);
   const [selection, setSelection] = useState(null);
   const [page, setPage] = useState(1);
@@ -45,6 +48,7 @@ export default function ProductSalesComparisonReport({ locations = [] }) {
   const rows = report?.rows || [];
   const units = reportView === 'charts' ? productQuantityUnits(rows) : [];
   const selectedUnit = units.includes(chartUnit) ? chartUnit : units[0];
+  const resetFilters = () => { setGroup('all'); setSearch(''); setMode('full'); setView('consolidated'); setChartPeriod('current'); setTopProducts('top10'); setChannel('Ala Carte'); };
   const pageSize = 50;
   const visibleRows = rows.slice((page - 1) * pageSize, page * pageSize);
   const totalColumns = 4 + groups.length * 4;
@@ -80,8 +84,9 @@ export default function ProductSalesComparisonReport({ locations = [] }) {
         <Tooltip label={fullView ? 'Exit full view' : 'Full view'}><ActionIcon size="sm" variant="subtle" color="gray" aria-label={fullView ? 'Exit product full view' : 'Product full view'} onClick={() => setFullView(v=>!v)}>{fullView ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</ActionIcon></Tooltip></Group>
     </div>
   </div>;
-  return <div className="channel-matrix-container channel-minimal" style={{ display:'flex',flexDirection:'column',gap:16 }}>
-    <div className="dashboard-card" style={{ padding:'0.85rem 1rem' }}><Group justify="space-between" gap="sm"><h2 style={{ fontSize:'0.95rem',fontWeight:600 }}>Product Sales Quantity YoY</h2>
+  return <div className="channel-matrix-container channel-minimal premium-analytics-dashboard product-yoy-dashboard" style={{ display:'flex',flexDirection:'column',gap:16 }}>
+    <header className="analytics-heading"><div><span className="analytics-eyebrow">BUSINESS INTELLIGENCE · PRODUCT SALES</span><h1>Product Sales Quantity YoY</h1><p>Compare product movement, sales channels and outlet performance across periods.</p></div></header>
+    <Group justify="space-between" gap="sm" className="analytics-filterbar" wrap="wrap">
       <Group gap="xs"><OutletFilter size="xs" aria-label="Product comparison outlet" value={outletValue} w={180} leftSection={<Store size={14} />} onChange={v=>v&&setLocation(v)}
         data={outletOptions} />
         <TextInput type="date" size="xs" aria-label="Product comparison as-of date" value={date} w={150} leftSection={<Calendar size={14} />} onChange={e=>setDate(e.currentTarget.value)} />
@@ -92,14 +97,20 @@ export default function ProductSalesComparisonReport({ locations = [] }) {
         <ActionIcon variant="default" size="md" aria-label="Print product comparison" onClick={()=>window.print()}><Printer size={15} /></ActionIcon>
         <ActionIcon variant="default" size="md" aria-label="Refresh product comparison" loading={loading} disabled={!date} onClick={()=>setRefresh(v=>v+1)}><RefreshCw size={15} /></ActionIcon>
       </Group>
-    </Group></div>
+    </Group>
     <Group justify="space-between" gap="sm"><TextInput size="xs" aria-label="Search product comparison" placeholder="Search product or variant…" leftSection={<Search size={14} />} value={search} onChange={e=>setSearch(e.currentTarget.value)} w={300} />
       {units.length > 1 && <Select size="xs" aria-label="Chart quantity unit" value={selectedUnit}
         onChange={setChartUnit} data={units} allowDeselect={false} w={120} />}
+      {reportView === 'charts' && <>
+        <Select size="xs" aria-label="Chart comparison year" value={chartPeriod} onChange={setChartPeriod} w={150} data={[{value:'current',label:report?.columnGroups?.find(item=>item.key==='current')?.label || 'Current year'},{value:'previous',label:report?.columnGroups?.find(item=>item.key==='previous')?.label || 'Previous year'}]} allowDeselect={false}/>
+        <Select size="xs" aria-label="Top products display" value={topProducts} onChange={setTopProducts} w={135} data={[{value:'top10',label:'Top 10 products'},{value:'all',label:'All products'}]} allowDeselect={false}/>
+        <Select size="xs" aria-label="Daily channel" value={channel} onChange={setChannel} w={130} data={['Ala Carte','Swiggy','Zomato']} allowDeselect={false}/>
+      </>}
+      <Tooltip label="Reset product filters"><ActionIcon variant="default" size="sm" aria-label="Reset product filters" onClick={resetFilters}><RotateCcw size={14}/></ActionIcon></Tooltip>
       <span style={{ fontSize:11,color:'var(--text-muted)' }}>{report?.totalItems || 0} products · {view==='consolidated' ? `${report?.mappedItems || 0} mapped · ${report?.unresolvedItems || 0} unmapped / conflicting` : 'Original units'}</span></Group>
     {error && <Alert color="red" role="alert" title="Unable to load product quantities">{error}</Alert>}
     {report && <p className="daily-period-note">{report.locationName} · {report.currentStart}–{report.currentEnd} vs {report.previousStart}–{report.previousEnd}. Quantities in each product’s unit. Difference = current − previous. Latest current-period sale: {report.currentDataThrough || 'none'}. Unmapped products remain separate.</p>}
-    {!fullView && <ReportCharts id="product-yoy" view={reportView} showViewToggle={false} options={{ unit: selectedUnit }} report={report} loading={loading || search !== searchValue} error={error} onExport={download}>{sheet}</ReportCharts>}
+    {!fullView && <ReportCharts id="product-yoy" view={reportView} showViewToggle={false} options={{ unit: selectedUnit, groupPeriod: chartPeriod, rankPeriod: chartPeriod, topProducts, channel, onGroupSelect: setGroup }} report={report} loading={loading || search !== searchValue} error={error} onExport={download}>{sheet}</ReportCharts>}
     <Modal opened={fullView} onClose={()=>setFullView(false)} fullScreen title="Product Sales Quantity YoY" styles={{ body:{ padding:12 },header:{ minHeight:48 } }}>{sheet}</Modal>
   </div>;
 }

@@ -1,8 +1,8 @@
-import ReportCharts from './ReportCharts';
+﻿import ReportCharts from './ReportCharts';
 import OutletFilter from './OutletFilter';
 import { useOutletFilter } from '../auth/outletFilters';
 import { reportFetch, downloadReport } from '../auth/api';
-import { ActionIcon, Group, Modal, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Group, Modal, Select, TextInput, Tooltip } from '@mantine/core';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Maximize2,
@@ -10,6 +10,7 @@ import {
   Download, 
   Printer, 
   RefreshCw, 
+  RotateCcw,
   Store, 
   Calendar, 
 
@@ -24,6 +25,11 @@ export default function OperationalAuditReport({ locations = [] }) {
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState(null);
   const [error, setError] = useState(null);
+  const [periodMode, setPeriodMode] = useState('both');
+  const [category, setCategory] = useState('all');
+  const [salesChannel, setSalesChannel] = useState('all');
+  const [sortDirection, setSortDirection] = useState('desc');
+  const [categoryLimit, setCategoryLimit] = useState('10');
 
   const pendingReport = useRef(null);
   const fetchReport = async () => {
@@ -293,7 +299,7 @@ export default function OperationalAuditReport({ locations = [] }) {
       </div>
       <div className="channel-sheet-footer">
         <span className="channel-sheet-tab">Operational audit</span>
-        <span className="channel-sheet-status">{selection ? `${selection.type === 'column' ? `Column ${String.fromCharCode(65 + selection.index)}` : `Row ${selection.index + 2}`} selected · ` : ''}{locName} · {mtdLabel} / {singleLabel}</span>
+        <span className="channel-sheet-status">{selection ? `${selection.type === 'column' ? `Column ${String.fromCharCode(65 + selection.index)}` : `Row ${selection.index + 2}`} selected Â· ` : ''}{locName} Â· {mtdLabel} / {singleLabel}</span>
         <Group gap={4}>
           <Tooltip label="Download Excel"><ActionIcon size="sm" variant="subtle" color="gray" aria-label="Download audit Excel"
             onClick={handleExportExcel}><Download size={15} /></ActionIcon></Tooltip>
@@ -330,25 +336,29 @@ export default function OperationalAuditReport({ locations = [] }) {
             <TextInput size="xs" type="date" aria-label="Audit date" title="Month is calculated from this date"
               leftSection={<Calendar size={14} />}
               value={selectedDate} w={150} onChange={e => { if (e.currentTarget.value) setSelectedDate(e.currentTarget.value); }} />
+            <Select size="xs" aria-label="Audit reporting period" value={periodMode} onChange={value => value && setPeriodMode(value)} w={150}
+              data={[{value:'both',label:'Month + selected date'},{value:'mtd',label:'Month only'},{value:'single',label:'Selected date only'}]} allowDeselect={false}/>
+            <Select size="xs" aria-label="Audit product category" searchable value={category} onChange={value => value && setCategory(value)} w={170}
+              data={[{value:'all',label:'All categories'},...(mtd?.purchases.items ?? []).map(item => ({value:item.name,label:item.name}))]} allowDeselect={false}/>
+            <Select size="xs" aria-label="Audit sales channel" value={salesChannel} onChange={value => value && setSalesChannel(value)} w={140}
+              data={[{value:'all',label:'All channels'},{value:'shop',label:'Shop Sale'},{value:'resto',label:'Resto Sale'},{value:'swiggy',label:'Swiggy Sale'},{value:'zomato',label:'Zomato Sale'}]} allowDeselect={false}/>
+            <Select size="xs" aria-label="Category chart order" value={sortDirection} onChange={value => value && setSortDirection(value)} w={110}
+              data={[{value:'desc',label:'Highest first'},{value:'asc',label:'Lowest first'}]} allowDeselect={false}/>
+            <Select size="xs" aria-label="Category chart limit" value={categoryLimit} onChange={value => value && setCategoryLimit(value)} w={115}
+              data={[{value:'5',label:'Top 5'},{value:'10',label:'Top 10'},{value:'all',label:'All categories'}]} allowDeselect={false}/>
+            <Tooltip label="Clear dashboard filters"><ActionIcon size="md" variant="default" aria-label="Clear audit dashboard filters" onClick={() => { setPeriodMode('both'); setCategory('all'); setSalesChannel('all'); setSortDirection('desc'); setCategoryLimit('10'); }}><RotateCcw size={15}/></ActionIcon></Tooltip>
             <ActionIcon size="md" variant="default" aria-label="Print audit" onClick={handlePrint}><Printer size={15} /></ActionIcon>
             <ActionIcon size="md" variant="default" aria-label="Refresh audit" loading={loading} onClick={fetchReport}><RefreshCw size={15} /></ActionIcon>
           </div>
         </div>
 
       </div>
-      {mtd && <div className="channel-summary" aria-label="Operational audit summary">
-        <span>Revenue <strong>₹{formatINR(mtd.sales.totalSale)}</strong></span>
-        <span>Purchases <strong>₹{formatINR(mtd.purchases.totalPurchase)}</strong></span>
-        <span>Wastage <strong>₹{formatINR(mtd.wastage.totalWastage)}</strong></span>
-        <span>Cancellations <strong>₹{formatINR(mtd.cancellationZomato.totalZomatoCancel + mtd.cancellationSwiggy.totalSwiggyCancel)}</strong></span>
-        <span className="channel-summary-period">{locName} · {mtdLabel}</span>
-      </div>}
 
       {/* Loading & Error States */}
       {loading && (
         <div className="dashboard-card loading-box" style={{ padding: '3rem' }}>
           <div className="spinner" />
-          <p style={{ marginTop: '1rem', fontWeight: 600 }}>Calculating operational audit & purchase ratios for {locName}...</p>
+          <p style={{ marginTop: '1rem', fontWeight: 600 }}>Loading operational audit for {locName}...</p>
         </div>
       )}
 
@@ -359,7 +369,8 @@ export default function OperationalAuditReport({ locations = [] }) {
         </div>
       )}
 
-      {!fullView && <ReportCharts id="audit" report={reportData} loading={loading} error={error} onExport={handleExportExcel}>{!loading && reportData && mtd && single && auditSheet}</ReportCharts>}
+      {!fullView && <ReportCharts id="audit" report={reportData} options={{ periodMode, category, salesChannel, sortDirection, categoryLimit, onCategorySelect: setCategory,
+        onSalesChannelSelect: label => setSalesChannel(({ 'Shop Sale':'shop', 'Resto Sale':'resto', 'Swiggy Sale':'swiggy', 'Zomato Sale':'zomato' })[label] || 'all') }} loading={loading} error={error} onExport={handleExportExcel}>{!loading && reportData && mtd && single && auditSheet}</ReportCharts>}
       {!loading && reportData && mtd && single && <>
         <Modal opened={fullView} onClose={() => setFullView(false)} fullScreen
           title="Store Performance & Operational Audit" styles={{ body: { padding: 12 }, header: { minHeight: 48 } }}>
@@ -386,7 +397,7 @@ function AuditGrid({ table, selection, onSelect }) {
       const rows = React.Children.toArray(section.props.children);
       if (section.type === 'thead') return <thead key="head">
         <tr className="channel-column-letters">
-          <th className="channel-row-number"><button className="channel-selector" aria-label="Clear audit selection" onClick={() => onSelect(null)}>◢</button></th>
+          <th className="channel-row-number"><button className="channel-selector" aria-label="Clear audit selection" onClick={() => onSelect(null)}>â—¢</button></th>
           {Array.from({ length: 5 }, (_, index) => <th key={index} className={`${index === 0 ? 'channel-label' : ''} ${columnSelected(index) ? 'channel-selected' : ''}`}>
             <button className="channel-selector" aria-label={`Select audit column ${String.fromCharCode(65 + index)}`}
               aria-pressed={columnSelected(index)} onClick={() => onSelect(columnSelected(index) ? null : { type: 'column', index })}>{String.fromCharCode(65 + index)}</button>

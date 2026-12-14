@@ -1932,6 +1932,8 @@ th.num-cell {
 .wastage-fields th { background: #dce6f1 !important; color: #1e293b; font-weight: 600; text-align: left; }
 .wastage-fields th.wastage-converted { background: #e2efda !important; color: #25442a; }
 .wastage-detail-grid .wastage-selected,.wastage-detail-grid .wastage-selected-row > * { background: #e0efe6 !important; box-shadow: inset 0 0 0 1px #217346; }
+.wastage-detail-grid .wastage-unresolved-row > * { background: #fff4d6; }
+[data-theme='dark'] .wastage-detail-grid .wastage-unresolved-row > * { background: #493b1b; }
 .wastage-detail-footer { flex-wrap: wrap; }
 [data-theme='dark'] .wastage-fields th { background: #1e3852 !important; color: #dce6f1; }
 [data-theme='dark'] .wastage-fields th.wastage-converted { background: #24402d !important; color: #e2efda; }

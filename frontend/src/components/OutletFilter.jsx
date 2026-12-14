@@ -25,7 +25,7 @@ export default function OutletFilter({
         <Input {...props} component="button" type="button" pointer w={w} maw="100%"
           aria-label={label} aria-description={summary} disabled={!outlets.length}
           rightSection={<ChevronDown size={14} aria-hidden="true" />} rightSectionPointerEvents="none">
-          <Box component="span" display="block" truncate ta="left">{summary}</Box>
+          <Box component="span" display="block" ta="left" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summary}</Box>
         </Input>
       </Menu.Target>
       <Menu.Dropdown mah="min(18rem, 55dvh)" style={{ overflowY: 'auto' }}>
